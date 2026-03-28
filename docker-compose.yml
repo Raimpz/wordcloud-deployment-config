@@ -14,6 +14,11 @@ services:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - wordcloud-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d wordcloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
@@ -24,6 +29,72 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    networks:
+      - wordcloud-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  core-api:
+    build:
+      context: ../core-api
+      dockerfile: Dockerfile
+    container_name: wordcloud-core-api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/wordcloud
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_RABBITMQ_HOST: rabbitmq
+      CORS_ALLOWED_ORIGINS: "http://localhost:5173"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - wordcloud-network
+
+  worker-service:
+    build:
+      context: ../worker-service
+      dockerfile: Dockerfile
+    container_name: wordcloud-worker
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/wordcloud
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - wordcloud-network
+
+  frontend:
+    build:
+      context: ../frontend-app
+      dockerfile: Dockerfile
+    container_name: wordcloud-frontend
+    ports:
+      - "5173:5173"
+    networks:
+      - wordcloud-network
+
+  startup-message:
+    image: alpine:3
+    depends_on:
+      - core-api
+      - worker-service
+      - frontend
+    restart: "no"
+    command: >
+      sh -c "echo ''; echo '✅ WordCloud is ready!'; echo '   Frontend:  http://localhost:5173'; echo '   API:       http://localhost:8080'; echo '   RabbitMQ:  http://localhost:15672'; echo ''"
     networks:
       - wordcloud-network
 
