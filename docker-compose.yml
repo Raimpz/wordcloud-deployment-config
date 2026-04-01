@@ -1,13 +1,11 @@
-version: '3.8'
-
 services:
   postgres-db:
     image: postgres:15-alpine
     container_name: wordcloud-db
     environment:
-      POSTGRES_DB: wordcloud
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ${POSTGRES_DB:-wordcloud}
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
     ports:
       - "5432:5432"
     volumes:
@@ -24,8 +22,8 @@ services:
     image: rabbitmq:3-management-alpine
     container_name: wordcloud-mq
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -43,11 +41,11 @@ services:
       dockerfile: Dockerfile
     container_name: wordcloud-core-api
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/wordcloud
-      SPRING_DATASOURCE_USERNAME: user
-      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB:-wordcloud}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-password}
       SPRING_RABBITMQ_HOST: rabbitmq
-      CORS_ALLOWED_ORIGINS: "http://localhost:5173"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
     ports:
       - "8080:8080"
     depends_on:
@@ -64,9 +62,9 @@ services:
       dockerfile: Dockerfile
     container_name: wordcloud-worker
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/wordcloud
-      SPRING_DATASOURCE_USERNAME: user
-      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB:-wordcloud}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-password}
       SPRING_RABBITMQ_HOST: rabbitmq
     depends_on:
       postgres-db:
@@ -80,9 +78,11 @@ services:
     build:
       context: ../frontend-app
       dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api/documents}
     container_name: wordcloud-frontend
     ports:
-      - "5173:5173"
+      - "3000:80"
     networks:
       - wordcloud-network
 
@@ -94,7 +94,7 @@ services:
       - frontend
     restart: "no"
     command: >
-      sh -c "echo ''; echo '✅ WordCloud is ready!'; echo '   Frontend:  http://localhost:5173'; echo '   API:       http://localhost:8080'; echo '   RabbitMQ:  http://localhost:15672'; echo ''"
+      sh -c "echo ''; echo '✅ WordCloud is ready!'; echo '   Frontend:  http://localhost:3000'; echo '   API:       http://localhost:8080'; echo '   RabbitMQ:  http://localhost:15672'; echo ''"
     networks:
       - wordcloud-network
 
