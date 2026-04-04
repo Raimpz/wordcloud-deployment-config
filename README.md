@@ -2,15 +2,19 @@
 
 A microservices application for analyzing text files and generating word clouds.
 
+- [Core API](https://github.com/Raimpz/wordcloud-core-api)
+- [Worker Service](https://github.com/Raimpz/wordcloud-worker-service)
+- [Frontend](https://github.com/Raimpz/wordcloud-frontend)
+
 ## Architecture
 
 ```
-┌─────────────┐     HTTP      ┌─────────────┐    RabbitMQ    ┌────────────────┐
-│   Frontend   │ ──────────── │   Core API   │ ────────────  │ Worker Service │
-│  (React/TS)  │              │ (Spring Boot)│               │ (Spring Boot)  │
-└─────────────┘              └──────┬───────┘               └───────┬────────┘
-                                    │                               │
-                                    └───────── PostgreSQL ──────────┘
+┌──────────────┐     HTTP      ┌───────────────┐    RabbitMQ    ┌────────────────┐
+│   Frontend   │ ───────────── │   Core API    │ ────────────── │ Worker Service │
+│  (React/TS)  │               │ (Spring Boot) │                │ (Spring Boot)  │
+└──────────────┘               └──────┬────────┘                └───────┬────────┘
+                                      │                                 │
+                                      └───────── PostgreSQL ────────────┘
 ```
 
 - **core-api** — REST API for document upload, status, and word statistics (Spring Boot, Java 21)
